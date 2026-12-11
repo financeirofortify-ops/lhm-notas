@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>LHM · Notas de compra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.svg">
+<style>
+  :root { --fundo: #f4f6fa; --cartao: #fff; --borda: #e2e6ee; --tinta: #111a2e; --tinta2: #4b556b; --tinta3: #8892a6; --azul: #2f5fd0; --ok: #0b7a26; --okf: #e7f6ea; --ruim: #b42323; --ruimf: #fdecec; --esp: #8a5a00; --espf: #fff4dc; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--tinta); color: #fff; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; }
+  header .linha { display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 17px; margin: 0; }
+  header button { background: none; border: 0; color: #cfd6e4; font: inherit; font-size: 14px; }
+  nav { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; }
+  nav button { flex: 1 0 auto; background: none; border: 0; color: #cfd6e4; font: inherit; font-size: 15px; padding: 10px 12px 12px; border-bottom: 3px solid transparent; }
+  nav button.ativo { color: #fff; border-bottom-color: #fff; font-weight: 600; }
+  main { padding: 16px; max-width: 560px; margin: 0 auto; padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  label { display: block; font-size: 14px; color: var(--tinta2); margin: 12px 0 4px; }
+  input, textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; color: var(--tinta); }
+  textarea { min-height: 70px; }
+  .botao { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font: inherit; font-size: 17px; font-weight: 600; padding: 14px; border-radius: 12px; border: 0; background: var(--azul); color: #fff; margin-top: 14px; cursor: pointer; }
+  .botao.sec { background: #fff; color: var(--azul); border: 2px solid var(--azul); }
+  .botao:disabled { opacity: .5; }
+  .fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .foto { position: relative; border-radius: 10px; overflow: hidden; border: 2px solid var(--borda); aspect-ratio: 3/4; background: #eef1f6; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .foto .selo { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 12px; padding: 3px 6px; border-radius: 6px; text-align: center; font-weight: 600; background: #fff; color: var(--tinta2); }
+  .foto.ok { border-color: var(--ok); } .foto.ok .selo { background: var(--okf); color: var(--ok); }
+  .foto.ruim { border-color: var(--ruim); } .foto.ruim .selo { background: var(--ruimf); color: var(--ruim); }
+  .foto .tirar { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(17,26,46,.75); color: #fff; font-size: 17px; }
+  .aviso { border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-top: 12px; }
+  .aviso.ruim { background: var(--ruimf); color: var(--ruim); } .aviso.ok { background: var(--okf); color: var(--ok); } .aviso.esp { background: var(--espf); color: var(--esp); }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--borda); }
+  .item:last-child { border-bottom: 0; }
+  .item small { color: var(--tinta3); font-size: 13px; }
+  .item .valor { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .chip { justify-self: end; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.enviada, .chip.importada { background: var(--espf); color: var(--esp); } .chip.conferida { background: var(--okf); color: var(--ok); } .chip.refazer { background: var(--ruimf); color: var(--ruim); }
+  .motivo { grid-column: 1 / -1; color: var(--ruim); font-size: 14px; }
+  .mini { display: flex; gap: 6px; grid-column: 1 / -1; overflow-x: auto; }
+  .mini img { width: 54px; height: 70px; object-fit: cover; border-radius: 6px; border: 1px solid var(--borda); cursor: pointer; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 12px; }
+  .kpi small { display: block; color: var(--tinta2); font-size: 13px; }
+  .kpi strong { display: block; font-size: 20px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 13px; color: var(--tinta3); }
+  .barra { height: 8px; background: #e8ecf3; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .barra i { display: block; height: 100%; background: var(--azul); border-radius: 99px; }
+  .barra i.ruim { background: var(--ruim); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { padding: 8px 4px; border-bottom: 1px solid var(--borda); text-align: right; font-variant-numeric: tabular-nums; }
+  td:first-child, th:first-child { text-align: left; }
+  th { color: var(--tinta2); font-weight: 600; font-size: 13px; }
+  .vazio { color: var(--tinta3); text-align: center; padding: 20px 0; }
+  .nota-rodape { color: var(--tinta3); font-size: 12px; text-align: center; margin-top: 8px; }
+  .ver { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; z-index: 9; }
+  .ver img { max-width: 100%; max-height: 100%; }
+  .entrar { max-width: 420px; margin: 8vh auto 0; }
+  .entrar .marca { text-align: center; margin-bottom: 18px; }
+  .entrar .marca img { width: 64px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header id="topo" hidden>
+  <div class="linha"><h1>Loving Hut · Notas</h1><button id="sair" type="button">Sair</button></div>
+  <nav id="abas"></nav>
+</header>
+<main id="tela"><p class="vazio">Carregando…</p></main>
+<div class="ver" id="ver" hidden><img alt="Foto da nota"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+/*
+ * LHM · Notas de compra: o app do comprador (11/12/2026). Fala só com o Supabase do LHM:
+ *  - entra com o e-mail e a senha que o administrador criou (sem cadastro aberto);
+ *  - manda a nota de compra (fotos, valor, data, fornecedor): o celular confere se a foto está escura ou tremida na
+ *    hora, e o sistema do restaurante lê a nota depois (se não der para ler, pede para tirar de novo);
+ *  - mostra as notas que a pessoa mandou nos últimos 30 dias e a situação de cada uma;
+ *  - mostra o resumo do painel de vendas e de compras (só ver), publicado pelo sistema.
+ * As regras de acesso do banco (RLS) deixam a pessoa só criar e ver as dela: não altera nem apaga nada.
+ */
+const sb = window.supabase.createClient(window.LHM_NOTAS.supabaseUrl, window.LHM_NOTAS.supabaseChave, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const moeda = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dataBR = (d) => (d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '');
+const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const lerReais = (t) => { const s = String(t || '').replace(/[R$\s]/g, ''); if (!s) return null; const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; };
+const CELULAR = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+const erroTexto = (e) => {
+  const m = String((e && (e.message || e.error_description)) || e || '');
+  if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha errados.';
+  if (/row-level security|permission denied/i.test(m)) return 'Esta conta não está liberada para mandar notas. Fale com o administrador.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem internet agora. Tente de novo.';
+  return m || 'Não deu certo. Tente de novo.';
+};
+
+let perfil = null, aba = 'enviar';
+const nota = { fotos: [], valor: '', data: hoje(), fornecedor: '', obs: '' };
+
+// ---------- entrar ----------
+function telaEntrar(msg) {
+  $('#topo').hidden = true;
+  $('#tela').innerHTML = `<div class="entrar"><div class="marca"><img src="icone.svg" alt=""><h2>Notas de compra</h2></div>
+    <div class="cartao"><form id="fEntrar"><label for="login">E-mail</label><input id="login" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+    <button class="botao" type="submit">Entrar</button><div id="msg">${msg ? `<div class="aviso ruim">${esc(msg)}</div>` : ''}</div></form></div></div>`;
+  $('#fEntrar').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector('button'); b.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $('#login').value.trim(), password: $('#senha').value });
+    if (error) { $('#msg').innerHTML = `<div class="aviso ruim">${esc(erroTexto(error))}</div>`; b.disabled = false; return; }
+    comecar();
+  };
+}
+
+async function comecar() {
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session) return telaEntrar();
+  const { data, error } = await sb.from('comprador_perfil').select('nome, vendas, compras, ativo').maybeSingle();
+  if (error || !data || !data.ativo) { await sb.auth.signOut(); return telaEntrar('Esta conta não está liberada para mandar notas. Fale com o administrador.'); }
+  perfil = data;
+  iniciar();
+}
+
+function iniciar() {
+  $('#topo').hidden = false;
+  const abas = [['enviar', 'Enviar nota'], ['minhas', 'Minhas notas']].concat(perfil.vendas ? [['vendas', 'Vendas']] : []).concat(perfil.compras ? [['compras', 'Compras']] : []);
+  $('#abas').innerHTML = abas.map(([id, n]) => `<button type="button" data-aba="${id}" class="${aba === id ? 'ativo' : ''}">${n}</button>`).join('');
+  $('#abas').querySelectorAll('button').forEach((b) => { b.onclick = () => { aba = b.dataset.aba; iniciar(); }; });
+  ({ enviar: telaEnviar, minhas: telaMinhas, vendas: telaVendas, compras: telaCompras })[aba]();
+}
+$('#sair').onclick = async () => { await sb.auth.signOut(); perfil = null; telaEntrar(); };
+
+// ---------- a foto: reduzir e conferir no próprio celular ----------
+function carregarImagem(arquivo) {
+  return new Promise((ok, falha) => { const img = new Image(), url = URL.createObjectURL(arquivo); img.onload = () => ok({ img, url }); img.onerror = () => falha(new Error('Não deu para abrir essa imagem.')); img.src = url; });
+}
+function desenhar(img, max, q) {
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { canvas: c, base64: c.toDataURL('image/jpeg', q).split(',')[1] };
+}
+// escura (pouca luz) ou tremida (pouca nitidez): a medida de nitidez é a variação do contorno (laplaciano) numa cópia pequena
+function conferir(img) {
+  const { canvas: c } = desenhar(img, 480, 0.9);
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, w = c.width, h = c.height;
+  const g = new Float32Array(w * h); let soma = 0;
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) { g[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; soma += g[p]; }
+  const media = soma / (w * h);
+  let s1 = 0, s2 = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = y * w + x; const l = 4 * g[p] - g[p - 1] - g[p + 1] - g[p - w] - g[p + w]; s1 += l; s2 += l * l; n++; }
+  const nitidez = s2 / n - (s1 / n) * (s1 / n);
+  if (media < 55) return 'Foto escura: acenda a luz ou chegue perto da janela.';
+  if (nitidez < 40) return 'Foto tremida ou fora de foco: apoie o celular e tire de novo.';
+  return null;
+}
+
+async function juntarFoto(arquivo) {
+  const f = { lendo: true };
+  nota.fotos.push(f);
+  try {
+    const { img, url } = await carregarImagem(arquivo);
+    f.url = url;
+    f.problema = conferir(img);
+    f.base64 = desenhar(img, 1400, 0.82).base64;
+    f.miniatura = desenhar(img, 220, 0.7).base64;
+  } catch (e) { f.erro = erroTexto(e); }
+  f.lendo = false;
+  if (aba === 'enviar') telaEnviar();
+}
+
+// ---------- enviar nota ----------
+function telaEnviar(msg) {
+  const ruins = nota.fotos.filter((f) => f.problema || f.erro), lendo = nota.fotos.some((f) => f.lendo);
+  $('#tela').innerHTML = `<div class="cartao"><h2>Nota de compra</h2>
+    ${CELULAR ? `<label class="botao sec" for="camera">📷 ${nota.fotos.length ? 'Tirar outra foto' : 'Tirar foto da nota'}</label>` : ''}
+    <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+    <label class="botao sec" for="galeria" style="margin-top:${CELULAR ? 8 : 0}px">🖼️ ${CELULAR ? 'Escolher da galeria' : 'Escolher a foto'}</label>
+    <input id="galeria" type="file" accept="image/*" multiple hidden>
+    <div class="fotos">${nota.fotos.map((f, i) => `<div class="foto ${f.lendo ? '' : f.problema || f.erro ? 'ruim' : 'ok'}">
+      ${f.url ? `<img src="${f.url}" alt="Foto ${i + 1}">` : ''}<button type="button" class="tirar" data-i="${i}" aria-label="Tirar esta foto">×</button>
+      <span class="selo">${f.lendo ? 'Conferindo…' : f.erro ? 'Não abriu' : f.problema ? 'Refaça' : 'Boa'}</span></div>`).join('')}</div>
+    ${ruins.map((f) => `<div class="aviso ruim">${esc(f.problema || f.erro)} Toque no × para tirar a ruim.</div>`).join('')}
+    <label for="valor">Valor total (R$)</label><input id="valor" inputmode="decimal" placeholder="0,00" value="${esc(nota.valor)}">
+    <label for="data">Data da nota</label><input id="data" type="date" value="${esc(nota.data)}" max="${hoje()}">
+    <label for="forn">Fornecedor</label><input id="forn" value="${esc(nota.fornecedor)}" placeholder="Nome na nota" maxlength="120">
+    <label for="obs">Observação (opcional)</label><textarea id="obs" maxlength="300" placeholder="Ex.: compra do hortifruti da semana">${esc(nota.obs)}</textarea>
+    <button class="botao" id="enviar" type="button" ${!nota.fotos.length || lendo ? 'disabled' : ''}>Enviar nota</button>
+    <div id="msg">${msg || ''}</div>
+    <p class="nota-rodape">O sistema do restaurante lê a nota depois de enviada. Se não der para ler, ela aparece em "Minhas notas" pedindo outra foto.</p></div>`;
+  const guardar = () => { nota.valor = $('#valor').value; nota.data = $('#data').value; nota.fornecedor = $('#forn').value; nota.obs = $('#obs').value; };
+  ['#valor', '#data', '#forn', '#obs'].forEach((s) => { $(s).oninput = guardar; });
+  const aoEscolher = (e) => { guardar(); [...e.target.files].slice(0, 6 - nota.fotos.length).forEach(juntarFoto); telaEnviar(); };
+  $('#camera').onchange = aoEscolher; $('#galeria').onchange = aoEscolher;
+  document.querySelectorAll('.tirar').forEach((b) => { b.onclick = () => { guardar(); nota.fotos.splice(Number(b.dataset.i), 1); telaEnviar(); }; });
+  $('#enviar').onclick = enviar;
+}
+
+async function enviar() {
+  const valor = lerReais(nota.valor);
+  const msg = (t) => telaEnviar(`<div class="aviso ruim">${esc(t)}</div>`);
+  if (nota.fotos.some((f) => f.lendo)) return msg('Espere terminar de conferir a foto.');
+  if (nota.fotos.some((f) => f.problema || f.erro)) return msg('Tem foto ruim: tire de novo (toque no × para tirar a ruim).');
+  const boas = nota.fotos.filter((f) => f.base64);
+  if (!boas.length) return msg('Tire a foto da nota.');
+  if (valor == null || valor <= 0) return msg('Digite o valor total da nota.');
+  if (!nota.data) return msg('Digite a data da nota.');
+  $('#enviar').disabled = true; $('#enviar').textContent = 'Enviando…';
+  try {
+    const { data: n, error } = await sb.from('comprador_nota').insert({ valor, data: nota.data, fornecedor: nota.fornecedor.trim() || null, observacao: nota.obs.trim() || null }).select('id').single();
+    if (error) throw error;
+    for (const f of boas) {
+      const { error: e2 } = await sb.from('comprador_foto').insert({ nota_id: n.id, conteudo: f.base64, miniatura: f.miniatura });
+      if (e2) throw e2;
+    }
+    nota.fotos = []; nota.valor = ''; nota.data = hoje(); nota.fornecedor = ''; nota.obs = '';
+    telaEnviar('<div class="aviso ok"><strong>Nota enviada.</strong> Acompanhe em "Minhas notas".</div>');
+  } catch (e) { msg(erroTexto(e)); }
+}
+
+// ---------- minhas notas (30 dias) ----------
+const SITUACAO = { enviada: 'Enviada', importada: 'Aguardando conferência', conferida: 'Conferida', refazer: 'Tirar a foto de novo' };
+async function telaMinhas() {
+  $('#tela').innerHTML = '<div class="cartao"><p class="vazio">Carregando…</p></div>';
+  try {
+    const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+    const { data: notas, error } = await sb.from('comprador_nota').select('id, criada_em, valor, data, fornecedor, observacao, situacao, motivo').gte('criada_em', desde).order('criada_em', { ascending: false }).limit(200);
+    if (error) throw error;
+    const ids = notas.map((n) => n.id);
+    const { data: fotos } = ids.length ? await sb.from('comprador_foto').select('id, nota_id, miniatura').in('nota_id', ids) : { data: [] };
+    const por = {}; (fotos || []).forEach((f) => { (por[f.nota_id] = por[f.nota_id] || []).push(f); });
+    const refazer = notas.filter((n) => n.situacao === 'refazer');
+    const linha = (n) => `<div class="item"><span><strong>${esc(n.fornecedor || 'Nota de compra')}</strong><br><small>Nota de ${dataBR(n.data)} · enviada ${new Date(n.criada_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></span>
+      <span class="valor">${moeda(n.valor)}</span>
+      ${n.motivo ? `<span class="motivo">${esc(n.motivo)}</span>` : ''}
+      <span class="mini">${(por[n.id] || []).map((f) => `<img src="data:image/jpeg;base64,${f.miniatura || ''}" alt="Foto" data-foto="${f.id}">`).join('')}</span>
+      <span class="chip ${n.situacao}">${SITUACAO[n.situacao] || n.situacao}</span></div>`;
+    $('#tela').innerHTML = (refazer.length ? `<div class="cartao"><h2>Tire a foto de novo</h2>${refazer.map(linha).join('')}<p class="nota-rodape">Mande a nota de novo pela aba "Enviar nota".</p></div>` : '')
+      + `<div class="cartao"><h2>Enviadas nos últimos 30 dias</h2>${notas.length ? notas.filter((n) => n.situacao !== 'refazer').map(linha).join('') || '<p class="vazio">Nenhuma outra nota.</p>' : '<p class="vazio">Nenhuma nota nos últimos 30 dias.</p>'}</div>`;
+    document.querySelectorAll('[data-foto]').forEach((i) => {
+      i.onclick = async () => {
+        const { data } = await sb.from('comprador_foto').select('conteudo').eq('id', Number(i.dataset.foto)).single();
+        $('#ver img').src = 'data:image/jpeg;base64,' + ((data && data.conteudo) || ''); $('#ver').hidden = false;
+      };
+    });
+  } catch (e) { $('#tela').innerHTML = `<div class="aviso ruim">${esc(erroTexto(e))}</div>`; }
+}
+$('#ver').onclick = () => { $('#ver').hidden = true; };
+
+// ---------- painéis (só ver; o sistema publica o resumo de meia em meia hora) ----------
+async function painel(chave) {
+  const { data, error } = await sb.from('comprador_painel').select('dados, atualizado_em').eq('chave', chave).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('O painel ainda não foi publicado.');
+  return data;
+}
+const atualizado = (p) => `<p class="nota-rodape">Atualizado ${new Date(p.atualizado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</p>`;
+
+async function telaVendas() {
+  $('#tela').innerHTML = '<div class="cartao"><p class="vazio">Carregando…</p></div>';
+  try {
+    const p = await painel('vendas'), d = p.dados;
+    const dias = Object.keys(d.dias || {}).sort();
+    const soma = (k) => dias.reduce((t, x) => t + (d.dias[x][k] || 0), 0);
+    const vendido = soma('salao') + soma('delivery'), meta = Number(d.metaMes) || 0;
+    const metaAte = Object.keys(d.metasDia || {}).filter((k) => !d.ultimoDia || k <= d.ultimoDia).reduce((t, k) => t + Number(d.metasDia[k].valor || 0), 0);
+    const pedidos = soma('qSalao') + soma('qDelivery');
+    $('#tela').innerHTML = `<div class="kpis">
+      <div class="kpi"><small>Vendido no mês</small><strong>${moeda(vendido)}</strong><span>${d.ultimoDia ? 'até ' + dataBR(d.ultimoDia) : ''}</span></div>
+      <div class="kpi"><small>Meta do mês</small><strong>${moeda(meta)}</strong><span>${meta ? (vendido / meta * 100).toFixed(0) + '% atingido' : ''}</span></div>
+      <div class="kpi"><small>Ritmo</small><strong style="color:${metaAte && vendido >= metaAte ? 'var(--ok)' : 'var(--ruim)'}">${metaAte ? (vendido / metaAte * 100).toFixed(0) + '%' : '—'}</strong><span>da meta até o dia</span></div>
+      <div class="kpi"><small>Pedidos</small><strong>${pedidos.toLocaleString('pt-BR')}</strong><span>ticket ${pedidos ? moeda(vendido / pedidos) : '—'}</span></div></div>
+      <div class="cartao" style="margin-top:12px"><div class="barra"><i style="width:${meta ? Math.min(100, vendido / meta * 100) : 0}%"></i></div>
+      <table style="margin-top:10px"><thead><tr><th>Dia</th><th>Salão</th><th>Delivery</th><th>Meta</th></tr></thead><tbody>
+      ${dias.slice().reverse().map((x) => `<tr><td>${dataBR(x)}</td><td>${moeda(d.dias[x].salao)}</td><td>${moeda(d.dias[x].delivery)}</td><td>${d.metasDia && d.metasDia[x] ? moeda(d.metasDia[x].valor) : '—'}</td></tr>`).join('')}</tbody></table>${atualizado(p)}</div>`;
+  } catch (e) { $('#tela').innerHTML = `<div class="aviso esp">${esc(erroTexto(e))}</div>`; }
+}
+
+async function telaCompras() {
+  $('#tela').innerHTML = '<div class="cartao"><p class="vazio">Carregando…</p></div>';
+  try {
+    const p = await painel('compras'), d = p.dados;
+    const bloco = (rot, c, m) => { const q = m ? c / m * 100 : 0; return `<div class="kpi"><small>${rot}</small><strong>${moeda(c)}</strong><span>meta ${moeda(m)} · ${q.toFixed(0)}%</span><div class="barra"><i class="${q > 100 ? 'ruim' : ''}" style="width:${Math.min(100, q)}%"></i></div></div>`; };
+    const cmvR = Number(d.cmv.real) * 100, cmvM = Number(d.cmv.meta) * 100;
+    $('#tela').innerHTML = `<div class="kpis">${bloco('Produtos', Number(d.produtos.comprado), Number(d.produtos.meta))}${bloco('Embalagens', Number(d.embalagens.comprado), Number(d.embalagens.meta))}
+      <div class="kpi"><small>CMV</small><strong style="color:${cmvR > cmvM ? 'var(--ruim)' : 'var(--ok)'}">${cmvR.toFixed(1)}%</strong><span>meta ${cmvM.toFixed(1)}%</span></div>
+      <div class="kpi"><small>Vendas do mês</small><strong>${moeda(d.vendas.executado)}</strong><span>meta ${moeda(d.vendas.meta)}</span></div></div>
+      <div class="cartao" style="margin-top:12px"><h2>Budget por fornecedor</h2><table><thead><tr><th>Fornecedor</th><th>Budget</th><th>Comprado</th></tr></thead><tbody>
+      ${(d.fornecedores || []).filter((f) => Number(f.budget) > 0 || Number(f.comprado) > 0).map((f) => `<tr><td>${esc(f.nome)}${f.comprador ? `<br><small style="color:var(--tinta3)">${esc(f.comprador)}</small>` : ''}</td><td>${moeda(f.budget)}</td><td style="color:${Number(f.comprado) > Number(f.budget) ? 'var(--ruim)' : 'inherit'}">${moeda(f.comprado)}</td></tr>`).join('')}</tbody></table>${atualizado(p)}</div>`;
+  } catch (e) { $('#tela').innerHTML = `<div class="aviso esp">${esc(erroTexto(e))}</div>`; }
+}
+
+comecar();
+</script>
+</body>
+</html>

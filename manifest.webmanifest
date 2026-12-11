@@ -1,0 +1,10 @@
+{
+  "name": "LHM · Notas de compra",
+  "short_name": "LHM Notas",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#111a2e",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
