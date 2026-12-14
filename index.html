@@ -66,6 +66,14 @@
   th { color: var(--tinta2); font-weight: 600; font-size: 13px; }
   .vazio { color: var(--tinta3); text-align: center; padding: 20px 0; }
   .nota-rodape { color: var(--tinta3); font-size: 12px; text-align: center; margin-top: 8px; }
+  .dica { display: block; font-size: 13px; color: var(--tinta3); margin-top: 4px; min-height: 18px; }
+  .dica.ok { color: var(--ok); } .dica.alerta { color: var(--ruim); font-weight: 600; }
+  .codigo { display: flex; align-items: center; gap: 8px; background: var(--okf); color: var(--ok); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 15px; }
+  .codigo span { flex: 1; } .codigo button { border: 0; background: none; color: inherit; font-size: 20px; }
+  .leitor { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .leitor video { width: 100%; max-height: 70vh; object-fit: cover; border-radius: 12px; }
+  .leitor p { color: #fff; text-align: center; margin: 14px 0 0; font-size: 15px; }
+  .leitor .botao { max-width: 320px; }
   .ver { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; z-index: 9; }
   .ver img { max-width: 100%; max-height: 100%; }
   .entrar { max-width: 420px; margin: 8vh auto 0; }
@@ -82,7 +90,7 @@
 <main id="tela"><p class="vazio">Carregando…</p></main>
 <div class="ver" id="ver" hidden><img alt="Foto da nota"></div>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script>
 'use strict';
 /*
@@ -112,7 +120,98 @@ const erroTexto = (e) => {
 };
 
 let perfil = null, aba = 'enviar';
-const nota = { fotos: [], valor: '', data: hoje(), fornecedor: '', obs: '' };
+const nota = { fotos: [], valor: '', data: hoje(), fornecedor: '', obs: '', fornecedorId: null, chave: null, sobre: null };
+
+// ---------- fornecedores do cadastro (14/12): o comprador escolhe; o que não está, ele escreve e vira novo ----------
+let fornecedores = null;
+async function carregarFornecedores() {
+  const { data, error } = await sb.from('comprador_fornecedor').select('id, nome, cnpj').order('nome').limit(2000);
+  fornecedores = error ? [] : data || [];
+  if (aba === 'enviar' && perfil && !['INPUT', 'TEXTAREA'].includes((document.activeElement || {}).tagName)) telaEnviar();
+}
+const doCadastro = (nome) => (fornecedores || []).find((f) => f.nome.trim().toUpperCase() === String(nome || '').trim().toUpperCase()) || null;
+
+// ---------- ler o código da nota pela câmera (14/12, de graça) ----------
+// DANFE: código de barras (44 números); cupom (NFC-e): QR com a chave no endereço. No Android, o leitor do próprio Chrome;
+// no iPhone, a biblioteca aberta ZXing (baixada só aí, uma vez, conferida pela integridade).
+const ZXING = { src: 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js', sri: 'sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB' };
+function chaveValida(c) {
+  if (!/^\d{44}$/.test(c)) return false;
+  let soma = 0, peso = 2;
+  for (let i = 42; i >= 0; i--) { soma += Number(c[i]) * peso; peso = peso === 9 ? 2 : peso + 1; }
+  const dv = 11 - (soma % 11);
+  return (dv >= 10 ? 0 : dv) === Number(c[43]);
+}
+const chaveDoTexto = (t) => (String(t || '').replace(/\s/g, '').match(/\d{44}/g) || []).find(chaveValida) || null;
+const sobreChave = (c) => ({ cnpj: c.slice(6, 20), modelo: c.slice(20, 22), numero: String(Number(c.slice(25, 34))) });
+function carregarScript({ src, sri }) {
+  return new Promise((ok, falhou) => {
+    if (window.ZXing) return ok();
+    const s = document.createElement('script');
+    s.src = src; s.integrity = sri; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => falhou(new Error('Não deu para carregar o leitor de código.'));
+    document.head.appendChild(s);
+  });
+}
+async function lerCodigo() {
+  const ov = document.createElement('div');
+  ov.className = 'leitor';
+  ov.innerHTML = '<video playsinline muted></video><p>Aponte para o código de barras da nota (DANFE) ou para o QR code do cupom.</p><button type="button" class="botao sec">Cancelar</button>';
+  document.body.appendChild(ov);
+  const video = ov.querySelector('video');
+  let stream = null, leitor = null, fim = false;
+  const fechar = () => {
+    fim = true;
+    try { if (leitor) leitor.reset(); } catch (e) { /* já parou */ }
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    ov.remove();
+  };
+  const achou = (chave) => { if (fim) return; fechar(); usarChave(chave); };
+  ov.querySelector('button').onclick = () => { fechar(); };
+  setTimeout(() => { if (!fim) { fechar(); telaEnviar('<div class="aviso esp">Não achei o código. Tente de novo com mais luz, ou só tire a foto: o sistema lê da foto.</div>'); } }, 60000);
+  try {
+    let formatos = [];
+    if ('BarcodeDetector' in window) formatos = await window.BarcodeDetector.getSupportedFormats();
+    if (formatos.includes('code_128') && formatos.includes('qr_code')) {
+      const det = new window.BarcodeDetector({ formats: ['code_128', 'qr_code'] });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
+      video.srcObject = stream;
+      await video.play();
+      const procurar = async () => {
+        if (fim) return;
+        try { for (const r of await det.detect(video)) { const c = chaveDoTexto(r.rawValue); if (c) return achou(c); } } catch (e) { /* quadro ruim: o próximo */ }
+        setTimeout(procurar, 200);
+      };
+      procurar();
+    } else {
+      await carregarScript(ZXING);
+      const dicas = new Map([[window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [window.ZXing.BarcodeFormat.CODE_128, window.ZXing.BarcodeFormat.QR_CODE]], [window.ZXing.DecodeHintType.TRY_HARDER, true]]);
+      leitor = new window.ZXing.BrowserMultiFormatReader(dicas);
+      await leitor.decodeFromConstraints({ video: { facingMode: 'environment', width: { ideal: 1920 } } }, video, (r) => { if (r) { const c = chaveDoTexto(r.getText()); if (c) achou(c); } });
+    }
+  } catch (e) {
+    fechar();
+    telaEnviar(`<div class="aviso ruim">Não deu para abrir a câmera para ler o código (${esc(erroTexto(e))}). Pode só tirar a foto: o sistema lê da foto.</div>`);
+  }
+}
+async function usarChave(chave) {
+  nota.chave = chave;
+  nota.sobre = sobreChave(chave);
+  if (!fornecedores) await carregarFornecedores();
+  const f = (fornecedores || []).find((x) => x.cnpj === nota.sobre.cnpj);
+  if (f) { nota.fornecedor = f.nome; nota.fornecedorId = f.id; telaEnviar(); return; }
+  // o CNPJ da nota manda: o fornecedor que estava escrito sai, e vem o nome pelo CNPJ
+  nota.fornecedor = ''; nota.fornecedorId = null;
+  telaEnviar();
+  // fora do cadastro: o nome pelo CNPJ, na consulta pública e gratuita da BrasilAPI (só o CNPJ sai do celular)
+  try {
+    const r = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + nota.sobre.cnpj);
+    if (r.ok) {
+      const j = await r.json();
+      const nome = (j.nome_fantasia || j.razao_social || '').trim();
+      if (nome && nota.chave === chave && !nota.fornecedorId) { nota.fornecedor = nome.toUpperCase(); telaEnviar(); }
+    }
+  } catch (e) { /* sem o nome: o comprador escreve */ }
+}
 
 // ---------- entrar ----------
 function telaEntrar(msg) {
@@ -136,6 +235,7 @@ async function comecar() {
   const { data, error } = await sb.from('comprador_perfil').select('nome, vendas, compras, ativo').maybeSingle();
   if (error || !data || !data.ativo) { await sb.auth.signOut(); return telaEntrar('Esta conta não está liberada para mandar notas. Fale com o administrador.'); }
   perfil = data;
+  carregarFornecedores();
   iniciar();
 }
 
@@ -190,8 +290,13 @@ async function juntarFoto(arquivo) {
 // ---------- enviar nota ----------
 function telaEnviar(msg) {
   const ruins = nota.fotos.filter((f) => f.problema || f.erro), lendo = nota.fotos.some((f) => f.lendo);
+  const valorLido = lerReais(nota.valor);
+  const semVirgula = /^\s*\d{4,}\s*$/.test(nota.valor || '');
+  const doCad = doCadastro(nota.fornecedor);
   $('#tela').innerHTML = `<div class="cartao"><h2>Nota de compra</h2>
-    ${CELULAR ? `<label class="botao sec" for="camera">📷 ${nota.fotos.length ? 'Tirar outra foto' : 'Tirar foto da nota'}</label>` : ''}
+    ${nota.chave ? `<div class="codigo"><span>✓ ${nota.sobre.modelo === '65' ? 'Cupom (NFC-e)' : 'NF-e'} nº ${esc(nota.sobre.numero)} lida pelo código</span><button type="button" id="tirar-codigo" aria-label="Tirar o código lido">×</button></div>`
+      : `<button type="button" class="botao sec" id="ler-codigo">▦ Ler o código da nota</button>`}
+    ${CELULAR ? `<label class="botao sec" for="camera" style="margin-top:8px">📷 ${nota.fotos.length ? 'Tirar outra foto' : 'Tirar foto da nota'}</label>` : ''}
     <input id="camera" type="file" accept="image/*" capture="environment" hidden>
     <label class="botao sec" for="galeria" style="margin-top:${CELULAR ? 8 : 0}px">🖼️ ${CELULAR ? 'Escolher da galeria' : 'Escolher a foto'}</label>
     <input id="galeria" type="file" accept="image/*" multiple hidden>
@@ -200,14 +305,28 @@ function telaEnviar(msg) {
       <span class="selo">${f.lendo ? 'Conferindo…' : f.erro ? 'Não abriu' : f.problema ? 'Refaça' : 'Boa'}</span></div>`).join('')}</div>
     ${ruins.map((f) => `<div class="aviso ruim">${esc(f.problema || f.erro)} Toque no × para tirar a ruim.</div>`).join('')}
     <label for="valor">Valor total (R$)</label><input id="valor" inputmode="decimal" placeholder="0,00" value="${esc(nota.valor)}">
+    <small class="dica ${semVirgula ? 'alerta' : ''}" id="valor-ver">${valorLido ? moeda(valorLido) + (semVirgula ? ' — faltou a vírgula dos centavos?' : '') : ''}</small>
     <label for="data">Data da nota</label><input id="data" type="date" value="${esc(nota.data)}" max="${hoje()}">
-    <label for="forn">Fornecedor</label><input id="forn" value="${esc(nota.fornecedor)}" placeholder="Nome na nota" maxlength="120">
+    <label for="forn">Fornecedor</label><input id="forn" list="lista-forn" autocomplete="off" value="${esc(nota.fornecedor)}" placeholder="Comece a digitar e escolha na lista" maxlength="120">
+    <datalist id="lista-forn">${(fornecedores || []).map((f) => `<option value="${esc(f.nome)}"></option>`).join('')}</datalist>
+    <small class="dica ${doCad ? 'ok' : ''}" id="forn-ver">${doCad ? '✓ do cadastro' : nota.fornecedor.trim() ? 'Fornecedor novo: entra no cadastro' : ''}</small>
     <label for="obs">Observação (opcional)</label><textarea id="obs" maxlength="300" placeholder="Ex.: compra do hortifruti da semana">${esc(nota.obs)}</textarea>
     <button class="botao" id="enviar" type="button" ${!nota.fotos.length || lendo ? 'disabled' : ''}>Enviar nota</button>
     <div id="msg">${msg || ''}</div>
     <p class="nota-rodape">O sistema do restaurante lê a nota depois de enviada. Se não der para ler, ela aparece em "Minhas notas" pedindo outra foto.</p></div>`;
-  const guardar = () => { nota.valor = $('#valor').value; nota.data = $('#data').value; nota.fornecedor = $('#forn').value; nota.obs = $('#obs').value; };
+  const guardar = () => {
+    nota.valor = $('#valor').value; nota.data = $('#data').value; nota.fornecedor = $('#forn').value; nota.obs = $('#obs').value;
+    const f = doCadastro(nota.fornecedor);
+    nota.fornecedorId = f ? f.id : null;
+    const v = lerReais(nota.valor), sv = /^\s*\d{4,}\s*$/.test(nota.valor || '');
+    $('#valor-ver').textContent = v ? moeda(v) + (sv ? ' — faltou a vírgula dos centavos?' : '') : '';
+    $('#valor-ver').className = 'dica' + (sv ? ' alerta' : '');
+    $('#forn-ver').textContent = f ? '✓ do cadastro' : nota.fornecedor.trim() ? 'Fornecedor novo: entra no cadastro' : '';
+    $('#forn-ver').className = 'dica' + (f ? ' ok' : '');
+  };
   ['#valor', '#data', '#forn', '#obs'].forEach((s) => { $(s).oninput = guardar; });
+  if ($('#ler-codigo')) $('#ler-codigo').onclick = () => { guardar(); lerCodigo(); };
+  if ($('#tirar-codigo')) $('#tirar-codigo').onclick = () => { guardar(); nota.chave = null; nota.sobre = null; telaEnviar(); };
   const aoEscolher = (e) => { guardar(); [...e.target.files].slice(0, 6 - nota.fotos.length).forEach(juntarFoto); telaEnviar(); };
   $('#camera').onchange = aoEscolher; $('#galeria').onchange = aoEscolher;
   document.querySelectorAll('.tirar').forEach((b) => { b.onclick = () => { guardar(); nota.fotos.splice(Number(b.dataset.i), 1); telaEnviar(); }; });
@@ -223,15 +342,17 @@ async function enviar() {
   if (!boas.length) return msg('Tire a foto da nota.');
   if (valor == null || valor <= 0) return msg('Digite o valor total da nota.');
   if (!nota.data) return msg('Digite a data da nota.');
+  if (valor >= 5000 && !window.confirm('O valor total da nota é ' + moeda(valor) + '. Está certo?')) return;
   $('#enviar').disabled = true; $('#enviar').textContent = 'Enviando…';
   try {
-    const { data: n, error } = await sb.from('comprador_nota').insert({ valor, data: nota.data, fornecedor: nota.fornecedor.trim() || null, observacao: nota.obs.trim() || null }).select('id').single();
+    const { data: n, error } = await sb.from('comprador_nota').insert({ valor, data: nota.data, fornecedor: nota.fornecedor.trim() || null, observacao: nota.obs.trim() || null,
+      chave: nota.chave || null, fornecedor_id: nota.fornecedorId || null }).select('id').single();
     if (error) throw error;
     for (const f of boas) {
       const { error: e2 } = await sb.from('comprador_foto').insert({ nota_id: n.id, conteudo: f.base64, miniatura: f.miniatura });
       if (e2) throw e2;
     }
-    nota.fotos = []; nota.valor = ''; nota.data = hoje(); nota.fornecedor = ''; nota.obs = '';
+    nota.fotos = []; nota.valor = ''; nota.data = hoje(); nota.fornecedor = ''; nota.obs = ''; nota.fornecedorId = null; nota.chave = null; nota.sobre = null;
     telaEnviar('<div class="aviso ok"><strong>Nota enviada.</strong> Acompanhe em "Minhas notas".</div>');
   } catch (e) { msg(erroTexto(e)); }
 }
