@@ -98,7 +98,7 @@
  *  - entra com o e-mail e a senha que o administrador criou (sem cadastro aberto);
  *  - manda a nota de compra (fotos, valor, data, fornecedor): o celular confere se a foto está escura ou tremida na
  *    hora, e o sistema do restaurante lê a nota depois (se não der para ler, pede para tirar de novo);
- *  - mostra as notas que a pessoa mandou nos últimos 30 dias e a situação de cada uma;
+ *  - mostra as notas que a pessoa mandou nos últimos 45 dias e a situação de cada uma (30 até 15/12);
  *  - mostra o resumo do painel de vendas e de compras (só ver), publicado pelo sistema.
  * As regras de acesso do banco (RLS) deixam a pessoa só criar e ver as dela; não altera valores e só exclui enquanto o
  * financeiro não conferiu (14/12: a nota vira "excluida" e o sistema do restaurante tira de lá e daqui).
@@ -357,7 +357,7 @@ async function enviar() {
   } catch (e) { msg(erroTexto(e)); }
 }
 
-// ---------- minhas notas (30 dias) ----------
+// ---------- minhas notas (45 dias, Rodrigo 15/12) ----------
 const SITUACAO = { enviada: 'Enviada', importada: 'Aguardando conferência', conferida: 'Conferida', refazer: 'Tirar a foto de novo' };
 // excluir (14/12): só enquanto o financeiro não conferiu; depois, só ele exclui (pelo sistema)
 const PODE_EXCLUIR = ['enviada', 'importada', 'refazer'];
@@ -369,7 +369,7 @@ async function excluirNota(id) {
 async function telaMinhas(aviso) {
   $('#tela').innerHTML = '<div class="cartao"><p class="vazio">Carregando…</p></div>';
   try {
-    const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+    const desde = new Date(Date.now() - 45 * 864e5).toISOString();
     const { data: notas, error } = await sb.from('comprador_nota').select('id, criada_em, valor, data, fornecedor, observacao, situacao, motivo').neq('situacao', 'excluida').gte('criada_em', desde).order('criada_em', { ascending: false }).limit(200);
     if (error) throw error;
     const ids = notas.map((n) => n.id);
@@ -383,7 +383,7 @@ async function telaMinhas(aviso) {
       ${PODE_EXCLUIR.includes(n.situacao) ? `<button type="button" class="excluir" data-excluir="${n.id}">Excluir</button>` : '<span></span>'}
       <span class="chip ${n.situacao}">${SITUACAO[n.situacao] || n.situacao}</span></div>`;
     $('#tela').innerHTML = (aviso || '') + (refazer.length ? `<div class="cartao"><h2>Tire a foto de novo</h2>${refazer.map(linha).join('')}<p class="nota-rodape">Mande a nota de novo pela aba "Enviar nota".</p></div>` : '')
-      + `<div class="cartao"><h2>Enviadas nos últimos 30 dias</h2>${notas.length ? notas.filter((n) => n.situacao !== 'refazer').map(linha).join('') || '<p class="vazio">Nenhuma outra nota.</p>' : '<p class="vazio">Nenhuma nota nos últimos 30 dias.</p>'}</div>`;
+      + `<div class="cartao"><h2>Enviadas nos últimos 45 dias</h2>${notas.length ? notas.filter((n) => n.situacao !== 'refazer').map(linha).join('') || '<p class="vazio">Nenhuma outra nota.</p>' : '<p class="vazio">Nenhuma nota nos últimos 45 dias.</p>'}</div>`;
     document.querySelectorAll('[data-excluir]').forEach((b) => {
       let tempo = null;
       b.onclick = async () => {
